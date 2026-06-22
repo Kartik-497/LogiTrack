@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PharmaTrak v2 — Live Logistics Intelligence | Emcure Pharmaceuticals</title>
+  <meta name="description" content="Real-time truck tracking, PO integration, cost analytics & multi-role dashboards for Emcure plants — Kurkumbh, Sanand, Bangalore, J&K."/>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet"/>
+
+  <style>
+/* ═══════════════════════════════════════════════
+   CSS RESET & TOKENS (Light Theme)
+═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-base:     #eef2f7;
+  --bg-panel:    #ffffff;
+  --bg-card:     #f8fafc;
+  --bg-hover:    #f1f5fb;
+  --border:      #dde5ef;
+  --border-md:   #b8cce0;
+  --border-focus:#3b82f6;
+  --accent:      #1a56db;
+  --accent-lt:   #dbeafe;
+  --accent-dk:   #1e40af;
+  --sky:         #0ea5e9;
+  --green:       #059669;
+  --green-lt:    #d1fae5;
+  --amber:       #d97706;
+  --amber-lt:    #fef3c7;
+  --red:         #dc2626;
+  --red-lt:      #fee2e2;
+  --purple:      #7c3aed;
+  --purple-lt:   #ede9fe;
+  --text-h:      #0f172a;
+  --text-p:      #1e293b;
+  --text-s:      #475569;
+  --text-m:      #94a3b8;
+  --font-ui:     'Inter', sans-serif;
+  --font-hd:     'Outfit', sans-serif;
+  --r:           10px;
+  --r-lg:        16px;
+  --r-xl:        20px;
+  --sh-sm:       0 1px 4px rgba(15,23,42,0.08);
+  --sh-md:       0 4px 16px rgba(15,23,42,0.10);
+  --sh-lg:       0 8px 32px rgba(15,23,42,0.13);
+  --sh-xl:       0 16px 48px rgba(15,23,42,0.16);
+  --sidebar-w:   420px;
+  --header-h:    62px;
+  --tr:          0.22s cubic-bezier(.4,0,.2,1);
+}
+
+html, body { height:100%; overflow:hidden; font-family:var(--font-ui); background:var(--bg-base); color:var(--text-p); }
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:var(--bg-card); }
+::-webkit-scrollbar-thumb { background:var(--border-md); border-radius:4px; }
+::-webkit-scrollbar-thumb:hover { background:var(--accent); }
+
+/* ═══════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════ */
+#app { display:flex; flex-direction:column; height:100vh; }
+
+/* ═══════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════ */
+#header {
+  height: var(--header-h); flex-shrink:0;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px; z-index:1000;
+  box-shadow: 0 1px 8px rgba(15,23,42,0.07);
+}
+.hd-brand { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.hd-logo {
+  width:38px; height:38px; border-radius:9px; flex-shrink:0;
+  background:linear-gradient(135deg,var(--accent),var(--sky));
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; box-shadow:0 2px 10px rgba(26,86,219,0.35);
+}
+.hd-brand-name { font-family:var(--font-hd); font-size:20px; font-weight:800; color:var(--accent); line-height:1.1; }
+.hd-brand-sub { font-size:10px; color:var(--text-m); font-weight:600; letter-spacing:0.8px; text-transform:uppercase; }
+
+.hd-plants { display:flex; gap:4px; flex-wrap:nowrap; }
+.plant-tab {
+  padding:7px 14px; border-radius:8px; cursor:pointer;
+  font-size:12px; font-weight:600; border:1px solid var(--border);
+  background:transparent; color:var(--text-s); transition:var(--tr);
+  white-space:nowrap; letter-spacing:0.2px;
+}
+.plant-tab:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-lt); }
+.plant-tab.active {
+  background:var(--accent); border-color:var(--accent); color:#fff;
+  box-shadow:0 2px 10px rgba(26,86,219,0.35);
+}
+.plant-tab .ptag {
+  display:inline-block; margin-left:5px; font-size:10px; padding:1px 5px;
+  border-radius:4px; font-weight:700; background:rgba(255,255,255,0.2);
+}
+.plant-tab.active .ptag { background:rgba(255,255,255,0.25); }
+
+.hd-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.hd-clock { font-size:13px; color:var(--text-s); font-weight:600; font-variant-numeric:tabular-nums; padding:6px 12px; background:var(--bg-card); border:1px solid var(--border); border-radius:8px; }
+.live-pill { display:flex; align-items:center; gap:5px; padding:6px 12px; border-radius:20px; background:var(--green-lt); border:1px solid rgba(5,150,105,0.3); font-size:11px; font-weight:700; color:var(--green); }
+.live-dot { width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse-dot 1.4s ease-in-out infinite; }
+@keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+
+.btn { padding:7px 15px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; border:1px solid var(--border); background:var(--bg-card); color:var(--text-s); transition:var(--tr); font-family:var(--font-ui); white-space:nowrap; }
+.btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-lt); }
+.btn-primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn-primary:hover { background:var(--accent-dk); border-color:var(--accent-dk); color:#fff; box-shadow:0 2px 10px rgba(26,86,219,0.4); }
+.btn-danger { background:var(--red); border-color:var(--red); color:#fff; }
+.btn-danger:hover { background:#b91c1c; border-color:#b91c1c; color:#fff; }
+
+.inbox-btn { position:relative; }
+.inbox-badge { position:absolute; top:-4px; right:-4px; width:16px; height:16px; border-radius:50%; background:var(--red); color:#fff; font-size:9px; font-weight:800; display:flex; align-items:center; justify-content:center; border:2px solid #fff; animation:pulse-dot 1.5s infinite; }
+
+/* ═══════════════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════════════ */
+#main { display:flex; flex:1; overflow:hidden; }
+
+/* ═══════════════════════════════════════════════
+   MAP
+═══════════════════════════════════════════════ */
+#map-wrap { flex:1; position:relative; }
+#map { width:100%; height:100%; }
+
+.leaflet-popup-content-wrapper {
+  background:#fff !important; border:1px solid var(--border-md) !important;
+  border-radius:var(--r-lg) !important; box-shadow:var(--sh-xl) !important;
+  color:var(--text-p) !important; min-width:320px; padding:0 !important;
+}
+.leaflet-popup-tip { background:#fff !important; }
+.leaflet-popup-close-button { color:var(--text-m) !important; font-size:18px !important; top:10px !important; right:14px !important; }
+.leaflet-popup-content { margin:0 !important; padding:0 !important; }
+
+/* Map overlays */
+.map-card {
+  background:#fff; border:1px solid var(--border); border-radius:var(--r);
+  padding:12px 16px; box-shadow:var(--sh-md); min-width:155px;
+}
+.mc-label { font-size:10px; color:var(--text-m); text-transform:uppercase; letter-spacing:1px; font-weight:600; margin-bottom:3px; }
+.mc-value { font-size:22px; font-weight:800; font-family:var(--font-hd); color:var(--text-h); line-height:1.1; }
+.mc-sub { font-size:11px; color:var(--text-s); margin-top:2px; }
+
+.map-tl { position:absolute; top:14px; left:14px; z-index:800; display:flex; flex-direction:column; gap:8px; }
+
+.map-legend {
+  position:absolute; bottom:28px; left:14px; z-index:800;
+  background:#fff; border:1px solid var(--border); border-radius:var(--r);
+  padding:10px 14px; box-shadow:var(--sh-md);
+}
+.leg-title { font-size:10px; color:var(--text-m); text-transform:uppercase; letter-spacing:1px; font-weight:600; margin-bottom:7px; }
+.leg-item { display:flex; align-items:center; gap:7px; font-size:11px; color:var(--text-s); margin-bottom:4px; }
+.leg-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+
+/* ═══════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════ */
+#sidebar {
+  width:var(--sidebar-w); flex-shrink:0;
+  background:var(--bg-panel); border-left:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden;
+  box-shadow:-2px 0 12px rgba(15,23,42,0.06);
+}
+.sb-head {
+  padding:14px 18px; border-bottom:1px solid var(--border); flex-shrink:0;
+  display:flex; align-items:center; justify-content:space-between;
+  background:#fff;
+}
+.sb-plant-name { font-family:var(--font-hd); font-size:16px; font-weight:800; color:var(--text-h); }
+.sb-plant-tag { font-size:11px; padding:3px 10px; border-radius:6px; background:var(--accent-lt); color:var(--accent); font-weight:700; }
+
+.role-strip { display:flex; gap:4px; padding:10px 18px; border-bottom:1px solid var(--border); background:var(--bg-card); flex-shrink:0; }
+.role-btn { flex:1; padding:6px 4px; border-radius:7px; cursor:pointer; font-size:10px; font-weight:600; border:1px solid var(--border); background:#fff; color:var(--text-s); transition:var(--tr); text-align:center; line-height:1.3; }
+.role-btn:hover { border-color:var(--accent); color:var(--accent); }
+.role-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+.sb-scroll { flex:1; overflow-y:auto; padding-bottom:50px; }
+
+/* Section blocks */
+.sb-section { padding:14px 18px; border-bottom:1px solid var(--border); }
+.sb-section-title { font-size:10px; color:var(--text-m); text-transform:uppercase; letter-spacing:1.2px; font-weight:700; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.sb-section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* Metric grid */
+.metric-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.metric-card {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:var(--r);
+  padding:11px 13px; transition:var(--tr);
+}
+.metric-card:hover { border-color:var(--border-md); box-shadow:var(--sh-sm); }
+.mc-mLabel { font-size:10px; color:var(--text-m); font-weight:600; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px; }
+.mc-mVal { font-size:18px; font-weight:800; font-family:var(--font-hd); }
+.mc-mVal.red   { color:var(--red);   }
+.mc-mVal.amber { color:var(--amber); }
+.mc-mVal.green { color:var(--green); }
+.mc-mVal.blue  { color:var(--accent);}
+.mc-mChange { font-size:10px; color:var(--text-m); margin-top:2px; }
+.mc-mChange.up { color:var(--red); }
+.mc-mChange.dn { color:var(--green); }
+
+/* OTD Bar */
+.otd-wrap { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.otd-pct { font-size:20px; font-weight:800; font-family:var(--font-hd); }
+.otd-bar-bg { background:var(--bg-base); border-radius:6px; height:7px; overflow:hidden; margin-top:2px; }
+.otd-bar-fill { height:100%; border-radius:6px; transition:width 1.2s ease; }
+
+/* Chart canvas */
+.chart-wrap { position:relative; height:170px; }
+
+/* Truck cards */
+.truck-card {
+  background:#fff; border:1px solid var(--border); border-radius:var(--r);
+  padding:12px 14px; margin-bottom:8px; cursor:pointer;
+  transition:var(--tr); position:relative; overflow:hidden;
+}
+.truck-card::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px; }
+.tc-green::before  { background:var(--green); }
+.tc-amber::before  { background:var(--amber); }
+.tc-red::before    { background:var(--red);   }
+.tc-done::before   { background:var(--text-m);}
+.truck-card:hover:not(.tc-done) { border-color:var(--border-md); box-shadow:var(--sh-md); transform:translateX(2px); }
+
+.tc-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:7px; }
+.tc-id { font-size:13px; font-weight:700; color:var(--text-h); }
+.tc-po { font-size:10px; color:var(--text-m); margin-top:1px; }
+.status-pill { font-size:9px; font-weight:800; padding:3px 9px; border-radius:20px; text-transform:uppercase; letter-spacing:0.5px; flex-shrink:0; }
+.pill-green { background:var(--green-lt); color:var(--green); border:1px solid rgba(5,150,105,0.25); }
+.pill-amber { background:var(--amber-lt); color:var(--amber); border:1px solid rgba(217,119,6,0.25); }
+.pill-red   { background:var(--red-lt);   color:var(--red);   border:1px solid rgba(220,38,38,0.25); }
+.pill-done  { background:var(--bg-base);  color:var(--text-m);border:1px solid var(--border); }
+
+.tc-meta { display:grid; grid-template-columns:1fr 1fr; gap:3px 8px; font-size:11px; color:var(--text-s); margin-bottom:8px; }
+.tc-meta span { display:flex; align-items:center; gap:4px; }
+
+.tc-prog-bg { background:var(--bg-base); border-radius:4px; height:4px; overflow:hidden; }
+.tc-prog-fill { height:100%; border-radius:4px; transition:width 1s ease; }
+.prog-green { background:var(--green); }
+.prog-amber { background:var(--amber); }
+.prog-red   { background:var(--red);   }
+.prog-done  { background:var(--text-m);}
+.tc-prog-labels { display:flex; justify-content:space-between; font-size:10px; color:var(--text-m); margin-top:3px; }
+
+/* Completed card */
+.comp-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--r); padding:11px 13px; margin-bottom:7px; }
+.comp-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+.comp-id { font-size:12px; font-weight:700; color:var(--text-s); }
+.comp-meta { font-size:11px; color:var(--text-m); line-height:1.5; }
+
+/* ═══════════════════════════════════════════════
+   FOOTER BAR
+═══════════════════════════════════════════════ */
+#footer-bar {
+  position:fixed; bottom:0; left:0; right:var(--sidebar-w);
+  height:40px; background:#fff; border-top:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 18px; z-index:700; box-shadow:0 -2px 8px rgba(15,23,42,0.06);
+  font-size:12px;
+}
+.fb-left { display:flex; align-items:center; gap:16px; }
+.fb-risk-label { color:var(--text-m); font-weight:600; text-transform:uppercase; letter-spacing:0.8px; font-size:10px; }
+.fb-risk-val { color:var(--red); font-weight:800; font-size:15px; font-family:var(--font-hd); }
+.fb-right { display:flex; align-items:center; gap:14px; color:var(--text-m); }
+kbd { background:var(--bg-card); border:1px solid var(--border); border-radius:4px; padding:1px 6px; font-family:monospace; font-size:10px; color:var(--text-s); }
+
+/* ═══════════════════════════════════════════════
+   POPUP CONTENT
+═══════════════════════════════════════════════ */
+.popup-box { padding:20px; font-family:var(--font-ui); }
+.popup-hd { display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--border); margin-bottom:14px; }
+.popup-icon { width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,var(--accent-lt),#bfdbfe); border:1px solid var(--border-md); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.popup-title { font-family:var(--font-hd); font-size:16px; font-weight:800; color:var(--text-h); }
+.popup-subtitle { font-size:11px; color:var(--text-m); margin-top:2px; }
+.popup-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.pf-label { font-size:10px; color:var(--text-m); text-transform:uppercase; letter-spacing:0.7px; font-weight:600; margin-bottom:2px; }
+.pf-value { font-size:13px; font-weight:600; color:var(--text-h); }
+.popup-track { background:var(--bg-card); border:1px solid var(--border); border-radius:8px; padding:9px 12px; display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+.pt-link { font-size:11px; color:var(--accent); font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pt-auto { font-size:9px; padding:2px 7px; border-radius:8px; background:var(--green-lt); color:var(--green); font-weight:800; border:1px solid rgba(5,150,105,0.3); white-space:nowrap; }
+.popup-eta { background:linear-gradient(135deg,var(--accent-lt),#e0f2fe); border:1px solid #bfdbfe; border-radius:8px; padding:11px 13px; }
+.pe-label { font-size:10px; color:var(--accent); text-transform:uppercase; letter-spacing:0.8px; font-weight:700; margin-bottom:3px; }
+.pe-val { font-size:24px; font-weight:900; font-family:var(--font-hd); color:var(--accent-dk); }
+.pe-sub { font-size:11px; color:var(--text-s); margin-top:2px; }
+.popup-cost { background:var(--amber-lt); border:1px solid rgba(217,119,6,0.3); border-radius:8px; padding:9px 12px; margin-top:10px; font-size:12px; color:var(--amber); font-weight:600; }
+
+/* ═══════════════════════════════════════════════
+   MODALS
+═══════════════════════════════════════════════ */
+.overlay { position:fixed; inset:0; background:rgba(15,23,42,0.4); z-index:9000; display:none; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+.overlay.open { display:flex; }
+.modal { background:#fff; border:1px solid var(--border-md); border-radius:var(--r-xl); box-shadow:var(--sh-xl); width:520px; max-width:96vw; animation:modalIn 0.28s cubic-bezier(0.34,1.5,0.64,1); }
+@keyframes modalIn { from{transform:scale(0.88) translateY(16px);opacity:0} to{transform:scale(1) translateY(0);opacity:1} }
+.modal-lg { width:680px; }
+.modal-hd { padding:20px 22px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-title { font-family:var(--font-hd); font-size:17px; font-weight:800; color:var(--text-h); }
+.modal-close { background:none; border:none; cursor:pointer; font-size:20px; color:var(--text-m); line-height:1; padding:2px 6px; border-radius:6px; }
+.modal-close:hover { background:var(--red-lt); color:var(--red); }
+.modal-body { padding:20px 22px; max-height:72vh; overflow-y:auto; }
+.modal-foot { padding:14px 22px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+
+.form-group { margin-bottom:14px; }
+.form-label { display:block; font-size:11px; color:var(--text-s); font-weight:700; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:5px; }
+.form-control { width:100%; padding:9px 13px; border-radius:8px; font-size:13px; background:#fff; border:1px solid var(--border); color:var(--text-p); font-family:var(--font-ui); transition:var(--tr); outline:none; }
+.form-control:focus { border-color:var(--border-focus); box-shadow:0 0 0 3px rgba(59,130,246,0.15); }
+.form-control::placeholder { color:var(--text-m); }
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.form-hint { font-size:10px; color:var(--text-m); margin-top:4px; }
+
+.info-box { background:var(--accent-lt); border:1px solid #bfdbfe; border-radius:8px; padding:11px 13px; margin-bottom:14px; }
+.info-box-title { font-size:11px; color:var(--accent); font-weight:700; margin-bottom:5px; display:flex; align-items:center; gap:5px; }
+.info-box-step { font-size:11px; color:var(--text-s); padding:2px 0; }
+
+/* ═══════════════════════════════════════════════
+   ERP INBOX PANEL
+═══════════════════════════════════════════════ */
+#erp-panel {
+  position:fixed; top:var(--header-h); right:-480px; bottom:0;
+  width:460px; background:#fff; border-left:1px solid var(--border-md);
+  z-index:8000; transition:right 0.32s cubic-bezier(.4,0,.2,1);
+  display:flex; flex-direction:column; box-shadow:var(--sh-xl);
+}
+#erp-panel.open { right:0; }
+.erp-hd { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--bg-card); flex-shrink:0; }
+.erp-title { font-family:var(--font-hd); font-size:15px; font-weight:800; color:var(--text-h); }
+.erp-scroll { flex:1; overflow-y:auto; padding:14px 18px; }
+
+.email-card { background:#fff; border:1px solid var(--border); border-radius:var(--r); padding:14px; margin-bottom:12px; transition:var(--tr); }
+.email-card:hover { border-color:var(--border-md); box-shadow:var(--sh-md); }
+.email-card.unread { border-left:3px solid var(--accent); }
+.email-from { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+.email-sender { font-size:11px; font-weight:700; color:var(--accent); }
+.email-time { font-size:10px; color:var(--text-m); }
+.email-subject { font-size:13px; font-weight:700; color:var(--text-h); margin-bottom:8px; }
+.email-body { font-size:11px; color:var(--text-s); line-height:1.6; background:var(--bg-card); border-radius:7px; padding:10px; margin-bottom:10px; font-family:monospace; white-space:pre-wrap; }
+.email-link { color:var(--accent); font-weight:700; background:var(--accent-lt); border-radius:3px; padding:1px 4px; }
+.email-parsed { background:var(--green-lt); border:1px solid rgba(5,150,105,0.3); border-radius:7px; padding:8px 11px; margin-bottom:8px; font-size:11px; color:var(--green); font-weight:600; display:none; }
+.email-parsed.show { display:block; }
+.email-actions { display:flex; gap:8px; }
+.btn-integrate { background:var(--accent); border:none; color:#fff; padding:8px 16px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; font-family:var(--font-ui); transition:var(--tr); }
+.btn-integrate:hover { background:var(--accent-dk); box-shadow:0 2px 8px rgba(26,86,219,0.4); }
+.btn-integrate:disabled { background:var(--text-m); cursor:not-allowed; }
+.btn-integrate.done { background:var(--green); }
+
+/* ═══════════════════════════════════════════════
+   EXPORT MODAL
+═══════════════════════════════════════════════ */
+.export-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:16px; }
+.export-card { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--r); padding:16px; text-align:center; cursor:pointer; transition:var(--tr); }
+.export-card:hover { border-color:var(--accent); box-shadow:var(--sh-md); }
+.export-icon { font-size:28px; margin-bottom:8px; }
+.export-label { font-size:12px; font-weight:700; color:var(--text-h); margin-bottom:3px; }
+.export-desc { font-size:10px; color:var(--text-m); }
+
+/* Data table */
+.data-table { width:100%; border-collapse:collapse; font-size:11px; }
+.data-table th { background:var(--bg-card); color:var(--text-m); font-weight:700; text-transform:uppercase; letter-spacing:0.6px; padding:8px 10px; border:1px solid var(--border); text-align:left; }
+.data-table td { padding:8px 10px; border:1px solid var(--border); color:var(--text-p); vertical-align:top; }
+.data-table tr:hover td { background:var(--bg-hover); }
+
+/* ═══════════════════════════════════════════════
+   PO LOG PANEL
+═══════════════════════════════════════════════ */
+#po-log-panel {
+  position:fixed; right:-400px; top:var(--header-h); bottom:0;
+  width:380px; background:#fff; border-left:1px solid var(--border-md);
+  z-index:7000; transition:right 0.32s cubic-bezier(.4,0,.2,1);
+  display:flex; flex-direction:column; box-shadow:var(--sh-xl);
+}
+#po-log-panel.open { right:0; }
+.pl-hd { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--bg-card); flex-shrink:0; }
+.pl-title { font-family:var(--font-hd); font-size:15px; font-weight:800; color:var(--text-h); }
+.pl-scroll { flex:1; overflow-y:auto; padding:14px 18px; }
+.log-entry { padding:11px 13px; background:#fff; border:1px solid var(--border); border-radius:var(--r); margin-bottom:8px; }
+.log-entry-hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+.log-time { font-size:10px; color:var(--text-m); font-weight:600; }
+.log-badge { font-size:9px; padding:2px 7px; border-radius:8px; font-weight:800; }
+.lb-success { background:var(--green-lt); color:var(--green); }
+.lb-warn { background:var(--amber-lt); color:var(--amber); }
+.lb-error { background:var(--red-lt); color:var(--red); }
+.log-po { font-size:12px; font-weight:700; color:var(--text-h); margin-bottom:2px; }
+.log-action { font-size:11px; color:var(--text-s); }
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+#toast-wrap { position:fixed; top:72px; right:18px; z-index:9999; display:flex; flex-direction:column; gap:7px; pointer-events:none; }
+.toast { padding:11px 16px; border-radius:10px; font-size:12px; font-weight:600; box-shadow:var(--sh-lg); animation:toastIn 0.35s cubic-bezier(0.34,1.5,0.64,1); max-width:330px; pointer-events:all; display:flex; align-items:center; gap:8px; }
+@keyframes toastIn { from{transform:translateX(50px);opacity:0} to{transform:translateX(0);opacity:1} }
+.toast-success { background:#fff; border:1px solid rgba(5,150,105,0.4); color:var(--green); }
+.toast-info    { background:#fff; border:1px solid rgba(26,86,219,0.4); color:var(--accent); }
+.toast-warn    { background:#fff; border:1px solid rgba(217,119,6,0.4); color:var(--amber); }
+
+/* ═══════════════════════════════════════════════
+   PRINT STYLES
+═══════════════════════════════════════════════ */
+@media print {
+  #header, #map-wrap, #sidebar, #footer-bar, #erp-panel, #po-log-panel, #toast-wrap { display:none !important; }
+  #print-zone { display:block !important; }
+  body { overflow:visible; background:#fff; }
+}
+#print-zone { display:none; padding:24px; font-family:var(--font-ui); }
+#print-zone table { width:100%; border-collapse:collapse; font-size:11px; }
+#print-zone th { background:#1a56db; color:#fff; padding:8px 10px; text-align:left; }
+#print-zone td { border:1px solid #e2eaf2; padding:7px 10px; }
+#print-zone h1 { font-family:var(--font-hd); font-size:22px; color:#0f172a; margin-bottom:4px; }
+#print-zone p { font-size:12px; color:#64748b; margin-bottom:16px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ═══ HEADER ═══ -->
+<header id="header">
+  <div class="hd-brand">
+    <div class="hd-logo">🏭</div>
+    <div>
+      <div class="hd-brand-name">PharmaTrak</div>
+      <div class="hd-brand-sub">Emcure Pharmaceuticals · Live Logistics Intelligence</div>
+    </div>
+  </div>
+
+  <div class="hd-plants">
+    <button class="plant-tab active" id="tab-1" onclick="switchPlant(1)">Kurkumbh <span class="ptag">MH</span></button>
+    <button class="plant-tab" id="tab-2" onclick="switchPlant(2)">Sanand <span class="ptag">GJ</span></button>
+    <button class="plant-tab" id="tab-3" onclick="switchPlant(3)">Bangalore <span class="ptag">KA</span></button>
+    <button class="plant-tab" id="tab-4" onclick="switchPlant(4)">J&amp;K <span class="ptag">JK</span></button>
+  </div>
+
+  <div class="hd-actions">
+    <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+    <div class="hd-clock" id="clock">--:--:--</div>
+    <button class="btn inbox-btn" id="inbox-btn" onclick="toggleErpPanel()">📧 ERP Inbox<span class="inbox-badge" id="inbox-badge">5</span></button>
+    <button class="btn" onclick="openPoLog()">📋 PO Log</button>
+    <button class="btn" onclick="openExportModal()">⬇ Export</button>
+    <button class="btn btn-primary" onclick="openAddModal()">＋ Add Truck</button>
+  </div>
+</header>
+
+<!-- ═══ MAIN ═══ -->
+<div id="main">
+
+  <!-- MAP -->
+  <div id="map-wrap">
+    <div id="map"></div>
+
+    <div class="map-tl">
+      <div class="map-card">
+        <div class="mc-label">Active Trucks</div>
+        <div class="mc-value" id="ov-active" style="color:var(--accent)">—</div>
+        <div class="mc-sub" id="ov-plant">—</div>
+      </div>
+      <div class="map-card">
+        <div class="mc-label">Delayed</div>
+        <div class="mc-value" id="ov-delayed" style="color:var(--amber)">—</div>
+        <div class="mc-sub">need attention</div>
+      </div>
+      <div class="map-card">
+        <div class="mc-label">Next Arrival</div>
+        <div class="mc-value" id="ov-eta" style="color:var(--green)">—</div>
+        <div class="mc-sub" id="ov-eta-truck">—</div>
+      </div>
+    </div>
+
+    <div class="map-legend">
+      <div class="leg-title">Status</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--green)"></div> On Time</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--amber)"></div> Delayed</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--red)"></div> Critical</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--text-m)"></div> Completed</div>
+      <div class="leg-item"><div class="leg-dot" style="background:var(--accent);border-radius:3px"></div> Plant</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sb-head">
+      <div>
+        <div class="sb-plant-name" id="sb-title">Plant 1 — Kurkumbh</div>
+        <div style="font-size:11px;color:var(--text-m);margin-top:2px" id="sb-location">Pune District, Maharashtra</div>
+      </div>
+      <span class="sb-plant-tag" id="sb-tag">MH</span>
+    </div>
+
+    <!-- ROLE SWITCHER -->
+    <div class="role-strip">
+      <button class="role-btn active" id="role-supervisor" onclick="switchRole('supervisor')">🏭<br>Supervisor</button>
+      <button class="role-btn" id="role-procurement" onclick="switchRole('procurement')">📦<br>Procurement</button>
+      <button class="role-btn" id="role-logistics" onclick="switchRole('logistics')">🚛<br>Logistics</button>
+      <button class="role-btn" id="role-management" onclick="switchRole('management')">👔<br>Management</button>
+    </div>
+
+    <div class="sb-scroll" id="sb-scroll">
+
+      <!-- COST METRICS -->
+      <div class="sb-section">
+        <div class="sb-section-title">💰 Cost Impact Metrics</div>
+        <div class="metric-grid" id="metrics-grid"></div>
+      </div>
+
+      <!-- OTD -->
+      <div class="sb-section">
+        <div class="sb-section-title">📊 On-Time Delivery</div>
+        <div class="otd-wrap">
+          <span style="font-size:13px;color:var(--text-s);font-weight:500">OTD Rate (Month)</span>
+          <span class="otd-pct" id="otd-pct">—%</span>
+        </div>
+        <div class="otd-bar-bg"><div class="otd-bar-fill" id="otd-bar" style="width:0%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-m);margin-top:4px">
+          <span id="otd-l">—</span><span>Target: 95%</span>
+        </div>
+      </div>
+
+      <!-- ROLE CHARTS PANEL -->
+      <div class="sb-section" id="role-chart-panel">
+        <div class="sb-section-title" id="role-chart-title">📈 Arrival Trend (7 Days)</div>
+        <div class="chart-wrap"><canvas id="main-chart"></canvas></div>
+        <div class="chart-wrap" id="chart2-wrap" style="margin-top:12px;display:none"><canvas id="main-chart2"></canvas></div>
+      </div>
+
+      <!-- ACTIVE TRUCKS -->
+      <div class="sb-section" id="active-section">
+        <div class="sb-section-title">🚚 Active Shipments</div>
+        <div id="truck-list"></div>
+      </div>
+
+      <!-- COMPLETED -->
+      <div class="sb-section">
+        <div class="sb-section-title">✅ Completed Trips</div>
+        <div id="comp-list"></div>
+      </div>
+
+    </div>
+  </aside>
+</div>
+
+<!-- FOOTER BAR -->
+<div id="footer-bar">
+  <div class="fb-left">
+    <span class="fb-risk-label">Total Cost at Risk</span>
+    <span class="fb-risk-val" id="fb-risk">—</span>
+    <span style="color:var(--text-m);font-size:11px">for <span id="fb-plant-name" style="font-weight:600;color:var(--text-s)">—</span></span>
+  </div>
+  <div class="fb-right">
+    <span>Press <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> to switch plants</span>
+    <span>|</span>
+    <span id="fb-count" style="color:var(--accent);font-weight:700">—</span> tracking links active
+    <span>|</span>
+    Last sync: <span id="fb-sync" style="color:var(--green);font-weight:600">—</span>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<!-- PRINT ZONE -->
+<div id="print-zone">
+  <h1>PharmaTrak — Logistics Export Report</h1>
+  <p id="print-meta">Generated: — | Plant: —</p>
+  <div id="print-table-wrap"></div>
+</div>
+
+<!-- ═══ ERP INBOX PANEL ═══ -->
+<div id="erp-panel">
+  <div class="erp-hd">
+    <div class="erp-title">📧 ERP / SAP Freight Inbox</div>
+    <button class="modal-close" onclick="toggleErpPanel()">✕</button>
+  </div>
+  <div class="erp-scroll" id="erp-list"></div>
+</div>
+
+<!-- ═══ PO LOG PANEL ═══ -->
+<div id="po-log-panel">
+  <div class="pl-hd">
+    <div class="pl-title">📋 PO Integration Audit Log</div>
+    <button class="modal-close" onclick="document.getElementById('po-log-panel').classList.remove('open')">✕</button>
+  </div>
+  <div class="pl-scroll" id="po-log-list"></div>
+</div>
+
+<!-- ═══ ADD TRUCK MODAL ═══ -->
+<div class="overlay" id="add-overlay">
+  <div class="modal">
+    <div class="modal-hd">
+      <span class="modal-title">➕ Add Truck — <span id="add-plant-name">Plant</span></span>
+      <button class="modal-close" onclick="closeAdd()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="info-box">
+        <div class="info-box-title">⚡ PO → Freight Auto-Integration Flow</div>
+        <div class="info-box-step">① PO Released in SAP/ERP → Freight notification triggered</div>
+        <div class="info-box-step">② System parses tracking URL from email/ERP payload</div>
+        <div class="info-box-step">③ Truck auto-integrated into PharmaTrak live map feed</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">PO Number *</label><input class="form-control" id="a-po" placeholder="PO-2024-XXXX"/></div>
+        <div class="form-group"><label class="form-label">Carrier *</label><input class="form-control" id="a-carrier" placeholder="e.g. TCI Express"/></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Material *</label>
+        <select class="form-control" id="a-material">
+          <option value="">— Select —</option>
+          <option>API – Active Pharmaceutical Ingredient</option>
+          <option>Excipient – Lactose Monohydrate</option>
+          <option>Excipient – Microcrystalline Cellulose (MCC)</option>
+          <option>Excipient – HPMC</option>
+          <option>Packaging – HDPE Bottles</option>
+          <option>Packaging – Blister Foil (Alu-Alu)</option>
+          <option>Packaging – Carton Boxes</option>
+          <option>Solvent – IPA (Isopropyl Alcohol)</option>
+          <option>Solvent – Ethanol (96%)</option>
+          <option>Temperature Sensitive API (2–8°C)</option>
+          <option>Sterile Water for Injection</option>
+          <option>Lubricant – Magnesium Stearate</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Origin City *</label><input class="form-control" id="a-origin" placeholder="e.g. Mumbai"/></div>
+        <div class="form-group"><label class="form-label">Driver Name</label><input class="form-control" id="a-driver" placeholder="e.g. Ravi Kumar"/></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Freight Tracking Link</label>
+        <input class="form-control" id="a-track" placeholder="https://track.carrier.com/..."/>
+        <div class="form-hint">🔗 System will auto-parse &amp; integrate this tracking link into the live feed</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">ETA (hours from now)</label><input class="form-control" id="a-eta" type="number" min="1" max="72" placeholder="e.g. 8"/></div>
+        <div class="form-group"><label class="form-label">Quantity</label><input class="form-control" id="a-qty" placeholder="e.g. 5 MT / 4000 L"/></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeAdd()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAdd()">🚚 Integrate to Live Feed</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ EXPORT MODAL ═══ -->
+<div class="overlay" id="export-overlay">
+  <div class="modal modal-lg">
+    <div class="modal-hd">
+      <span class="modal-title">⬇ Export Dashboard</span>
+      <button class="modal-close" onclick="closeExport()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="export-grid">
+        <div class="export-card" onclick="exportCSV()">
+          <div class="export-icon">📊</div>
+          <div class="export-label">CSV Export</div>
+          <div class="export-desc">All truck data as spreadsheet</div>
+        </div>
+        <div class="export-card" onclick="exportPDF()">
+          <div class="export-icon">📄</div>
+          <div class="export-label">PDF Report</div>
+          <div class="export-desc">Print-ready logistics report</div>
+        </div>
+        <div class="export-card" onclick="showDataTable()">
+          <div class="export-icon">🗃️</div>
+          <div class="export-label">Data View</div>
+          <div class="export-desc">In-page sortable table</div>
+        </div>
+      </div>
+      <div id="export-table-wrap" style="display:none">
+        <div style="font-size:11px;color:var(--text-m);margin-bottom:10px;font-weight:600">Click column headers to sort. Showing all trucks for current plant.</div>
+        <div style="overflow-x:auto"><table class="data-table" id="export-table"></table></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeExport()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-wrap"></div>
+
+<script>
+/* ╔══════════════════════════════════════════════════════╗
+   ║  PLANT DATA — 4 Emcure Plants                       ║
+   ╚══════════════════════════════════════════════════════╝ */
+const PLANTS = {
+  1: {
+    name:"Plant 1 — Kurkumbh", short:"Kurkumbh, MH", tag:"MH",
+    location:"Pune District, Maharashtra",
+    coords:[18.1500, 74.6200], zoom:7,
+    otd:74,
+    metrics:{
+      demurrage:{ label:"Demurrage Cost",       value:"₹14,800", change:"▲ +₹1,800 today", cls:"red"   },
+      downtime: { label:"Prod. Downtime Risk",   value:"₹92,000", change:"▲ 2 materials critical", cls:"amber" },
+      coldChain:{ label:"Cold Chain Penalty",    value:"₹0",      change:"• No violations", cls:"green" },
+      sla:      { label:"SLA Breach Fine",       value:"₹38,000", change:"▲ 1 order at risk", cls:"red"  }
+    },
+    chartData:[76,80,72,88,65,74,74],
+    trucks:[
+      { id:"TRK-K001", po:"PO-2024-5101", status:"green",
+        material:"API – Metformin HCl", carrier:"TCI Express", driver:"Ramesh Thakur",
+        origin:"Hyderabad", originC:[17.385,78.487],
+        etaH:3.5, etaL:"3h 30m", qty:"7.2 MT", prog:72, delay:0,
+        cold:false, track:"https://track.tciexpress.in/K001",
+        wps:[[17.385,78.487],[18.1,76.9],[18.05,75.8],[18.1,75.0],[18.12,74.8],[18.15,74.62]],
+        wpI:4, costRisk:"₹32,000" },
+      { id:"TRK-K002", po:"PO-2024-5088", status:"amber",
+        material:"Excipient – Lactose Monohydrate", carrier:"Safexpress", driver:"Suresh Patil",
+        origin:"Mumbai", originC:[19.076,72.877],
+        etaH:6.0, etaL:"6h 00m (⚠ +2h delay)", qty:"10 MT", prog:48, delay:120,
+        cold:false, track:"https://track.safexpress.com/K002",
+        wps:[[19.076,72.877],[19.0,73.4],[18.8,73.8],[18.5,74.1],[18.3,74.4],[18.15,74.62]],
+        wpI:3, costRisk:"₹65,000" },
+      { id:"TRK-K003", po:"PO-2024-5094", status:"red",
+        material:"Temperature Sensitive API (2–8°C)", carrier:"Blue Dart Cold Chain", driver:"Vijay More",
+        origin:"Ahmedabad", originC:[23.022,72.571],
+        etaH:10.5, etaL:"10h 30m (🔴 +4h delay)", qty:"1.8 MT", prog:28, delay:240,
+        cold:true, track:"https://track.bluedart.com/K003",
+        wps:[[23.022,72.571],[22.0,73.0],[20.5,73.5],[19.5,74.0],[18.8,74.3],[18.15,74.62]],
+        wpI:2, costRisk:"₹1,60,000" },
+      { id:"TRK-K004", po:"PO-2024-5112", status:"green",
+        material:"Packaging – Blister Foil (Alu-Alu)", carrier:"Mahindra Logistics", driver:"Ankit Rane",
+        origin:"Pune", originC:[18.520,73.856],
+        etaH:1.2, etaL:"1h 12m", qty:"4.5 MT", prog:90, delay:0,
+        cold:false, track:"https://track.mahindralogistics.com/K004",
+        wps:[[18.520,73.856],[18.45,74.1],[18.35,74.25],[18.25,74.4],[18.18,74.52],[18.15,74.62]],
+        wpI:5, costRisk:"₹8,000" }
+    ],
+    completed:[
+      { id:"TRK-K000", po:"PO-2024-5070", material:"Solvent – IPA", carrier:"Gati Ltd.", origin:"Vadodara",
+        planned:"10:00 AM", actual:"09:50 AM", note:"10 min early", cost:"₹0 impact", ok:true }
+    ],
+    erpEmails:[
+      { id:"erp-k1", from:"sap-dispatch@emcure.co.in", time:"08:14 AM", unread:true, integrated:false,
+        subject:"[PO-2024-5101] Freight Dispatch – TCI Express – API Metformin HCl",
+        body:`Dear Plant Supervisor (Kurkumbh),
+
+PO PO-2024-5101 has been released in SAP.
+Freight details:
+
+  Carrier   : TCI Express
+  Driver    : Ramesh Thakur | Mob: +91-98765-11001
+  Material  : API – Metformin HCl (7.2 MT)
+  Origin    : Hyderabad | Truck No: MH-12-AB-4421
+  Dispatch  : 17-Jun-2024 06:30 AM
+  ETA Plant : 17-Jun-2024 02:00 PM
+
+  Tracking  : https://track.tciexpress.in/K001
+
+Auto-generated by SAP ERP | Emcure Logistics Control`,
+        truckId:"TRK-K001", po:"PO-2024-5101" },
+      { id:"erp-k2", from:"carrier-alerts@safexpress.com", time:"09:45 AM", unread:true, integrated:false,
+        subject:"[DELAY ALERT] PO-2024-5088 – Safexpress – Lactose Monohydrate",
+        body:`DELAY NOTIFICATION — SAFEXPRESS LOGISTICS
+
+PO  : PO-2024-5088 | Emcure Pharmaceuticals
+Driver: Suresh Patil | Truck: MH-14-CD-8832
+Material: Excipient – Lactose Monohydrate (10 MT)
+Route : Mumbai → Kurkumbh (NH-48)
+
+⚠ DELAY REASON: Traffic congestion near Pune bypass
+Revised ETA: +2 hours from original schedule
+
+  Tracking  : https://track.safexpress.com/K002
+
+Safexpress Customer Operations`,
+        truckId:"TRK-K002", po:"PO-2024-5088" }
+    ]
+  },
+  2: {
+    name:"Plant 2 — Sanand", short:"Sanand, GJ", tag:"GJ",
+    location:"Ahmedabad District, Gujarat",
+    coords:[22.9800, 72.3800], zoom:7,
+    otd:68,
+    metrics:{
+      demurrage:{ label:"Demurrage Cost",     value:"₹27,600", change:"▲ +₹4,200 today", cls:"red"   },
+      downtime: { label:"Prod. Downtime Risk", value:"₹2.4L",  change:"▲ 3 materials critical", cls:"red"   },
+      coldChain:{ label:"Cold Chain Penalty",  value:"₹18,500",change:"▲ 1 violation today", cls:"amber" },
+      sla:      { label:"SLA Breach Fine",     value:"₹95,000",change:"▲ 2 orders at risk", cls:"red"  }
+    },
+    chartData:[65,72,60,78,63,68,68],
+    trucks:[
+      { id:"TRK-S001", po:"PO-2024-6101", status:"green",
+        material:"API – Ibuprofen", carrier:"VRL Logistics", driver:"Prakash Mehta",
+        origin:"Hyderabad", originC:[17.385,78.487],
+        etaH:2.5, etaL:"2h 30m", qty:"5.8 MT", prog:78, delay:0,
+        cold:false, track:"https://track.vrl.in/S001",
+        wps:[[17.385,78.487],[18.9,76.7],[19.9,74.8],[20.8,73.5],[21.8,72.8],[22.98,72.38]],
+        wpI:4, costRisk:"₹20,000" },
+      { id:"TRK-S002", po:"PO-2024-6089", status:"amber",
+        material:"Excipient – MCC (Avicel PH-101)", carrier:"Snowman Logistics", driver:"Dinesh Patel",
+        origin:"Mumbai", originC:[19.076,72.877],
+        etaH:5.0, etaL:"5h 00m (⚠ +1.5h delay)", qty:"8.5 MT", prog:52, delay:90,
+        cold:false, track:"https://track.snowman.in/S002",
+        wps:[[19.076,72.877],[19.8,72.6],[20.4,72.4],[21.2,72.3],[21.9,72.35],[22.98,72.38]],
+        wpI:3, costRisk:"₹48,000" },
+      { id:"TRK-S003", po:"PO-2024-6112", status:"red",
+        material:"Sterile Water for Injection", carrier:"Gati Cold Chain", driver:"Mohan Singh",
+        origin:"Chennai", originC:[13.083,80.271],
+        etaH:13.0, etaL:"13h 00m (🔴 +5h delay)", qty:"4500 L", prog:18, delay:300,
+        cold:true, track:"https://track.gati.com/S003",
+        wps:[[13.083,80.271],[15.3,76.8],[17.0,75.0],[18.5,73.5],[20.5,72.7],[22.98,72.38]],
+        wpI:2, costRisk:"₹2,20,000" },
+      { id:"TRK-S004", po:"PO-2024-6098", status:"green",
+        material:"Packaging – HDPE Bottles (500ml)", carrier:"TCI Express", driver:"Kiran Shah",
+        origin:"Surat", originC:[21.170,72.831],
+        etaH:1.5, etaL:"1h 30m", qty:"18,000 units", prog:87, delay:0,
+        cold:false, track:"https://track.tciexpress.in/S004",
+        wps:[[21.170,72.831],[21.5,72.6],[21.8,72.4],[22.2,72.35],[22.6,72.36],[22.98,72.38]],
+        wpI:5, costRisk:"₹7,000" },
+      { id:"TRK-S005", po:"PO-2024-6115", status:"amber",
+        material:"Solvent – Ethanol (96%)", carrier:"Safexpress", driver:"Arun Desai",
+        origin:"Vadodara", originC:[22.307,73.181],
+        etaH:3.5, etaL:"3h 30m (⚠ +1h delay)", qty:"7500 L", prog:58, delay:60,
+        cold:false, track:"https://track.safexpress.com/S005",
+        wps:[[22.307,73.181],[22.4,73.0],[22.5,72.8],[22.7,72.6],[22.85,72.45],[22.98,72.38]],
+        wpI:4, costRisk:"₹31,000" },
+      { id:"TRK-S006", po:"PO-2024-6077", status:"red",
+        material:"API – Paracetamol (pharma grade)", carrier:"Blue Dart Logistics", driver:"Santosh Kumar",
+        origin:"Delhi", originC:[28.704,77.103],
+        etaH:16.0, etaL:"16h 00m (🔴 +6h delay)", qty:"4.2 MT", prog:12, delay:360,
+        cold:false, track:"https://track.bluedart.com/S006",
+        wps:[[28.704,77.103],[26.9,75.8],[25.0,74.5],[23.5,73.5],[23.2,72.8],[22.98,72.38]],
+        wpI:1, costRisk:"₹88,000" }
+    ],
+    completed:[
+      { id:"TRK-S000A", po:"PO-2024-6055", material:"Excipient – HPMC (K4M)", carrier:"Mahindra Logistics", origin:"Delhi",
+        planned:"08:00 AM", actual:"09:15 AM", note:"1h 15m late", cost:"₹12,400 cost impact", ok:false },
+      { id:"TRK-S000B", po:"PO-2024-6061", material:"Packaging – Carton Boxes", carrier:"VRL Logistics", origin:"Pune",
+        planned:"11:00 AM", actual:"10:50 AM", note:"10 min early", cost:"₹0 impact", ok:true }
+    ],
+    erpEmails:[
+      { id:"erp-s1", from:"sap-dispatch@emcure.co.in", time:"07:55 AM", unread:true, integrated:false,
+        subject:"[PO-2024-6101] Freight Dispatch – VRL Logistics – API Ibuprofen",
+        body:`Dear Plant Supervisor (Sanand),
+
+PO PO-2024-6101 has been released in SAP.
+Freight details:
+
+  Carrier   : VRL Logistics Pvt. Ltd.
+  Driver    : Prakash Mehta | Mob: +91-97654-22110
+  Material  : API – Ibuprofen (5.8 MT)
+  Origin    : Hyderabad | Truck No: GJ-01-BC-5521
+  Dispatch  : 17-Jun-2024 05:00 AM
+  ETA Plant : 17-Jun-2024 11:30 AM
+
+  Tracking  : https://track.vrl.in/S001
+
+Auto-generated by SAP ERP | Emcure Logistics Control`,
+        truckId:"TRK-S001", po:"PO-2024-6101" },
+      { id:"erp-s2", from:"cold-alerts@snowman.in", time:"10:20 AM", unread:true, integrated:false,
+        subject:"[COLD CHAIN ALERT] PO-2024-6112 – Temperature Excursion Warning",
+        body:`⚠ COLD CHAIN ALERT — SNOWMAN LOGISTICS
+
+PO  : PO-2024-6112 | Emcure Pharmaceuticals (Sanand)
+Truck: GJ-05-EF-9921 | Driver: Mohan Singh
+Material: Sterile Water for Injection (4500 L)
+Route: Chennai → Sanand
+
+🌡 TEMPERATURE EXCURSION DETECTED
+  Recorded: 9.2°C (limit: 2–8°C)
+  Location: NH-44, near Solapur
+
+ACTION REQUIRED: Contact driver immediately.
+
+  Tracking  : https://track.gati.com/S003
+
+Gati Cold Chain Alert System`,
+        truckId:"TRK-S003", po:"PO-2024-6112" }
+    ]
+  },
+  3: {
+    name:"Plant 3 — Bangalore", short:"Bangalore, KA", tag:"KA",
+    location:"Electronic City, Karnataka",
+    coords:[12.8400, 77.6600], zoom:7,
+    otd:81,
+    metrics:{
+      demurrage:{ label:"Demurrage Cost",     value:"₹9,600",  change:"▲ +₹800 today", cls:"amber" },
+      downtime: { label:"Prod. Downtime Risk", value:"₹55,000", change:"▲ 1 material critical", cls:"amber" },
+      coldChain:{ label:"Cold Chain Penalty",  value:"₹0",      change:"• No violations", cls:"green" },
+      sla:      { label:"SLA Breach Fine",     value:"₹22,000", change:"▲ 1 order at risk", cls:"amber"}
+    },
+    chartData:[78,85,79,90,82,80,81],
+    trucks:[
+      { id:"TRK-B001", po:"PO-2024-7101", status:"green",
+        material:"API – Atorvastatin Calcium", carrier:"TCI Express", driver:"Kumar Swamy",
+        origin:"Hyderabad", originC:[17.385,78.487],
+        etaH:2.0, etaL:"2h 00m", qty:"3.5 MT", prog:82, delay:0,
+        cold:false, track:"https://track.tciexpress.in/B001",
+        wps:[[17.385,78.487],[16.5,78.0],[15.8,77.7],[15.0,77.5],[14.0,77.6],[12.84,77.66]],
+        wpI:4, costRisk:"₹15,000" },
+      { id:"TRK-B002", po:"PO-2024-7088", status:"amber",
+        material:"Excipient – Starch (Maize)", carrier:"Safexpress", driver:"Rajesh Nair",
+        origin:"Chennai", originC:[13.083,80.271],
+        etaH:4.5, etaL:"4h 30m (⚠ +1h delay)", qty:"6 MT", prog:55, delay:60,
+        cold:false, track:"https://track.safexpress.com/B002",
+        wps:[[13.083,80.271],[12.9,79.8],[12.8,79.2],[12.75,78.5],[12.8,78.0],[12.84,77.66]],
+        wpI:3, costRisk:"₹28,000" },
+      { id:"TRK-B003", po:"PO-2024-7112", status:"red",
+        material:"Solvent – IPA (Pharma Grade)", carrier:"Gati Ltd.", driver:"Venkat Rao",
+        origin:"Mumbai", originC:[19.076,72.877],
+        etaH:11.0, etaL:"11h 00m (🔴 +4h delay)", qty:"6000 L", prog:25, delay:240,
+        cold:false, track:"https://track.gati.com/B003",
+        wps:[[19.076,72.877],[17.5,74.5],[16.0,75.5],[15.0,76.5],[14.0,77.2],[12.84,77.66]],
+        wpI:2, costRisk:"₹75,000" },
+      { id:"TRK-B004", po:"PO-2024-7098", status:"green",
+        material:"Packaging – Alu-Alu Blister Foil", carrier:"Mahindra Logistics", driver:"Arvind Kumar",
+        origin:"Pune", originC:[18.520,73.856],
+        etaH:1.8, etaL:"1h 48m", qty:"2.8 MT", prog:85, delay:0,
+        cold:false, track:"https://track.mahindralogistics.com/B004",
+        wps:[[18.520,73.856],[17.5,74.8],[16.5,75.8],[15.5,76.5],[14.2,77.2],[12.84,77.66]],
+        wpI:5, costRisk:"₹6,500" }
+    ],
+    completed:[
+      { id:"TRK-B000", po:"PO-2024-7075", material:"API – Metronidazole", carrier:"VRL Logistics", origin:"Delhi",
+        planned:"09:00 AM", actual:"08:45 AM", note:"15 min early", cost:"₹0 impact", ok:true }
+    ],
+    erpEmails:[
+      { id:"erp-b1", from:"sap-dispatch@emcure.co.in", time:"08:30 AM", unread:true, integrated:false,
+        subject:"[PO-2024-7101] Freight Dispatch – TCI Express – API Atorvastatin",
+        body:`Dear Plant Supervisor (Bangalore),
+
+PO PO-2024-7101 has been released in SAP.
+Freight details:
+
+  Carrier   : TCI Express
+  Driver    : Kumar Swamy | Mob: +91-99876-55441
+  Material  : API – Atorvastatin Calcium (3.5 MT)
+  Origin    : Hyderabad | Truck No: KA-05-MN-7731
+  Dispatch  : 17-Jun-2024 06:00 AM
+  ETA Plant : 17-Jun-2024 08:30 AM
+
+  Tracking  : https://track.tciexpress.in/B001
+
+Auto-generated by SAP ERP | Emcure Logistics Control`,
+        truckId:"TRK-B001", po:"PO-2024-7101" }
+    ]
+  },
+  4: {
+    name:"Plant 4 — J&K (Jammu)", short:"Jammu, J&K", tag:"JK",
+    location:"Bari Brahmana Industrial Area, Jammu",
+    coords:[32.7300, 74.8700], zoom:7,
+    otd:62,
+    metrics:{
+      demurrage:{ label:"Demurrage Cost",     value:"₹8,200",  change:"▲ +₹1,100 today", cls:"amber" },
+      downtime: { label:"Prod. Downtime Risk", value:"₹48,000", change:"▲ 1 material critical", cls:"amber" },
+      coldChain:{ label:"Cold Chain Penalty",  value:"₹0",      change:"• No violations", cls:"green" },
+      sla:      { label:"SLA Breach Fine",     value:"₹18,000", change:"• 1 order monitoring", cls:"amber"}
+    },
+    chartData:[60,65,58,70,62,60,62],
+    trucks:[
+      { id:"TRK-J001", po:"PO-2024-8101", status:"green",
+        material:"API – Diclofenac Sodium", carrier:"TCI Express", driver:"Gurpreet Singh",
+        origin:"Delhi", originC:[28.704,77.103],
+        etaH:3.0, etaL:"3h 00m", qty:"2.8 MT", prog:74, delay:0,
+        cold:false, track:"https://track.tciexpress.in/J001",
+        wps:[[28.704,77.103],[29.5,76.8],[30.2,75.9],[31.0,75.4],[31.9,75.1],[32.73,74.87]],
+        wpI:4, costRisk:"₹14,000" },
+      { id:"TRK-J002", po:"PO-2024-8088", status:"amber",
+        material:"Excipient – Lactose (Spray Dried)", carrier:"Safexpress", driver:"Harjit Kaur",
+        origin:"Chandigarh", originC:[30.733,76.779],
+        etaH:4.0, etaL:"4h 00m (⚠ +1h delay)", qty:"3.5 MT", prog:60, delay:60,
+        cold:false, track:"https://track.safexpress.com/J002",
+        wps:[[30.733,76.779],[31.0,76.5],[31.4,76.0],[31.8,75.5],[32.2,75.1],[32.73,74.87]],
+        wpI:3, costRisk:"₹22,000" },
+      { id:"TRK-J003", po:"PO-2024-8094", status:"red",
+        material:"Packaging – Glass Vials (Type I)", carrier:"Gati Ltd.", driver:"Amandeep Singh",
+        origin:"Ludhiana", originC:[30.901,75.857],
+        etaH:8.5, etaL:"8h 30m (🔴 +3h delay)", qty:"10,000 units", prog:32, delay:180,
+        cold:false, track:"https://track.gati.com/J003",
+        wps:[[30.901,75.857],[31.2,75.7],[31.5,75.5],[31.8,75.2],[32.2,75.0],[32.73,74.87]],
+        wpI:2, costRisk:"₹42,000" }
+    ],
+    completed:[
+      { id:"TRK-J000", po:"PO-2024-8070", material:"Solvent – Ethanol (96%)", carrier:"VRL Logistics", origin:"Amritsar",
+        planned:"11:00 AM", actual:"11:30 AM", note:"30 min late", cost:"₹3,200 cost impact", ok:false }
+    ],
+    erpEmails:[
+      { id:"erp-j1", from:"sap-dispatch@emcure.co.in", time:"09:05 AM", unread:true, integrated:false,
+        subject:"[PO-2024-8101] Freight Dispatch – TCI Express – API Diclofenac",
+        body:`Dear Plant Supervisor (J&K Jammu),
+
+PO PO-2024-8101 has been released in SAP.
+Freight details:
+
+  Carrier   : TCI Express
+  Driver    : Gurpreet Singh | Mob: +91-98761-44332
+  Material  : API – Diclofenac Sodium (2.8 MT)
+  Origin    : Delhi | Truck No: JK-02-GH-3318
+  Dispatch  : 17-Jun-2024 06:00 AM
+  ETA Plant : 17-Jun-2024 09:30 AM
+
+  Tracking  : https://track.tciexpress.in/J001
+
+Auto-generated by SAP ERP | Emcure Logistics Control`,
+        truckId:"TRK-J001", po:"PO-2024-8101" }
+    ]
+  }
+};
+
+/* ═══ PO AUDIT LOG DATA ═══ */
+const PO_LOG = [
+  { time:"08:14 AM", po:"PO-2024-5101", truck:"TRK-K001", action:"Tracking link extracted from SAP ERP email", s:"success", plant:"Kurkumbh" },
+  { time:"08:31 AM", po:"PO-2024-5088", truck:"TRK-K002", action:"Freight delay alert parsed — +2h traffic Pune bypass", s:"warn", plant:"Kurkumbh" },
+  { time:"09:05 AM", po:"PO-2024-5094", truck:"TRK-K003", action:"Cold chain breach risk — temp excursion alert", s:"error", plant:"Kurkumbh" },
+  { time:"07:55 AM", po:"PO-2024-6101", truck:"TRK-S001", action:"Tracking link parsed — VRL Logistics auto-integrated", s:"success", plant:"Sanand" },
+  { time:"10:20 AM", po:"PO-2024-6112", truck:"TRK-S003", action:"Temperature excursion 9.2°C — cold chain violation", s:"error", plant:"Sanand" },
+  { time:"10:45 AM", po:"PO-2024-6089", truck:"TRK-S002", action:"Delay flag — +1.5h from Snowman Logistics", s:"warn", plant:"Sanand" },
+  { time:"08:30 AM", po:"PO-2024-7101", truck:"TRK-B001", action:"ERP freight notification auto-parsed & integrated", s:"success", plant:"Bangalore" },
+  { time:"11:15 AM", po:"PO-2024-7112", truck:"TRK-B003", action:"Critical delay logged — SLA breach imminent", s:"error", plant:"Bangalore" },
+  { time:"09:05 AM", po:"PO-2024-8101", truck:"TRK-J001", action:"SAP email parsed — J&K plant feed updated", s:"success", plant:"J&K" },
+  { time:"12:30 PM", po:"PO-2024-8094", truck:"TRK-J003", action:"Delay +3h flagged — route via Ludhiana congested", s:"warn", plant:"J&K" },
+];
+
+/* ═══ STATE ═══ */
+let currentPlant = 1;
+let currentRole  = "supervisor";
+let map, markers = {}, truckPositions = {};
+let chartObj = null, chart2Obj = null;
+let simInterval = null;
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+document.addEventListener("DOMContentLoaded", () => {
+  initMap();
+  initClock();
+  switchPlant(1);
+  buildErpPanel();
+  buildPoLog();
+  startSim();
+  setTimeout(() => toast("⚡ PharmaTrak connected — tracking 17 trucks across 4 Emcure plants.", "info"), 800);
+  setTimeout(() => toast("🔴 Cold chain alert: TRK-S003 temp excursion at 9.2°C (limit: 2–8°C)", "warn"), 4000);
+  setTimeout(() => toast("✅ All ERP tracking links auto-integrated from SAP freight notifications.", "success"), 8000);
+});
+
+/* ═══ CLOCK ═══ */
+function initClock() {
+  const tick = () => { document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-IN", {hour12:false}); };
+  tick(); setInterval(tick, 1000);
+}
+
+/* ═══ MAP ═══ */
+function initMap() {
+  map = L.map("map", { center:[22.5,78.0], zoom:5, zoomControl:false, attributionControl:false });
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    attribution:"© OpenStreetMap, © CARTO", maxZoom:19
+  }).addTo(map);
+  L.control.zoom({ position:"bottomright" }).addTo(map);
+  L.control.attribution({ position:"bottomright", prefix:"" }).addTo(map);
+}
+
+/* ═══ SWITCH PLANT ═══ */
+function switchPlant(pid) {
+  currentPlant = pid;
+  const pl = PLANTS[pid];
+
+  document.querySelectorAll(".plant-tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("tab-"+pid).classList.add("active");
+
+  document.getElementById("sb-title").textContent    = pl.name;
+  document.getElementById("sb-location").textContent = pl.location;
+  document.getElementById("sb-tag").textContent       = pl.tag;
+  document.getElementById("add-plant-name").textContent = pl.name;
+
+  clearMarkers();
+  map.flyTo(pl.coords, pl.zoom, { duration:1.2 });
+  addPlantMarker(pl);
+  pl.trucks.forEach(t => addTruckMarker(t));
+
+  renderSidebar();
+  updateFooter();
+  buildErpPanel();
+}
+
+function clearMarkers() {
+  Object.values(markers).forEach(m => m && m.remove && m.remove());
+  markers = {};
+}
+
+/* ═══ PLANT MARKER ═══ */
+function addPlantMarker(pl) {
+  const icon = L.divIcon({
+    html:`<div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,rgba(26,86,219,0.25),rgba(14,165,233,0.2));border:2px solid #1a56db;box-shadow:0 0 16px rgba(26,86,219,0.35);display:flex;align-items:center;justify-content:center;font-size:22px;" title="${pl.name}">🏭</div>`,
+    className:"", iconSize:[44,44], iconAnchor:[22,22], popupAnchor:[0,-26]
+  });
+  const m = L.marker(pl.coords, { icon, zIndexOffset:1000 }).addTo(map);
+  m.bindTooltip(`<b>${pl.name}</b><br><span style="font-size:11px;color:#64748b">${pl.location}</span>`, { direction:"top" });
+  markers["_plant"] = m;
+}
+
+/* ═══ TRUCK MARKER ═══ */
+function statusColors(s) {
+  const c = { green:{ bg:"rgba(5,150,105,0.12)", bd:"#059669", pulse:"#059669" },
+               amber:{ bg:"rgba(217,119,6,0.12)", bd:"#d97706", pulse:"#d97706" },
+               red:  { bg:"rgba(220,38,38,0.12)",  bd:"#dc2626", pulse:"#dc2626" } };
+  return c[s] || c.green;
+}
+
+function getTruckLatLng(truck) {
+  if (!truckPositions[truck.id]) truckPositions[truck.id] = { wpI: truck.wpI, frac: 0 };
+  const t = truckPositions[truck.id];
+  const wps = truck.wps;
+  const idx = Math.min(t.wpI, wps.length - 2);
+  const a = wps[idx], b = wps[Math.min(idx+1, wps.length-1)];
+  return [a[0]+(b[0]-a[0])*t.frac, a[1]+(b[1]-a[1])*t.frac];
+}
+
+function addTruckMarker(truck) {
+  const c = statusColors(truck.status);
+  const em = truck.cold ? "❄️" : "🚛";
+  const pos = getTruckLatLng(truck);
+
+  const icon = L.divIcon({
+    html:`<div style="position:relative;">
+      <div style="position:absolute;inset:-6px;border-radius:50%;border:2px solid ${c.pulse};animation:mp 2s ease-out infinite;opacity:0;"></div>
+      <div style="width:36px;height:36px;border-radius:50%;background:${c.bg};border:2px solid ${c.bd};display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,0.15);cursor:pointer;" title="${truck.id}">${em}</div>
+    </div>`,
+    className:"", iconSize:[36,36], iconAnchor:[18,18], popupAnchor:[0,-22]
+  });
+
+  const m = L.marker(pos, { icon }).addTo(map);
+  m.bindPopup(buildPopup(truck), { maxWidth:360, minWidth:320 });
+  m.on("click", () => { m.openPopup(); highlightCard(truck.id); });
+  markers[truck.id] = m;
+
+  // Route line
+  const line = L.polyline(truck.wps, { color:c.bd, weight:2, opacity:0.3, dashArray:"5,8" }).addTo(map);
+  markers[truck.id+"_r"] = line;
+}
+
+/* ═══ POPUP ═══ */
+function buildPopup(truck) {
+  const c = statusColors(truck.status);
+  const sLabel = { green:"On Time", amber:"Delayed", red:"Critical" }[truck.status];
+  const sCls   = { green:"pill-green", amber:"pill-amber", red:"pill-red" }[truck.status];
+  const costWarn = truck.delay > 0
+    ? `<div class="popup-cost">⚠ Delay: ${truck.delay} min · Cost at risk: <b>${truck.costRisk}</b></div>`
+    : "";
+
+  return `<div class="popup-box">
+    <div class="popup-hd">
+      <div class="popup-icon">${truck.cold?"❄️":"🚛"}</div>
+      <div style="flex:1">
+        <div class="popup-title">${truck.id}</div>
+        <div class="popup-subtitle">${truck.carrier} · ${truck.driver}</div>
+      </div>
+      <span class="status-pill ${sCls}">${sLabel}</span>
+    </div>
+    <div class="popup-grid">
+      <div><div class="pf-label">PO Number</div><div class="pf-value">${truck.po}</div></div>
+      <div><div class="pf-label">Quantity</div><div class="pf-value">${truck.qty}</div></div>
+      <div><div class="pf-label">Material</div><div class="pf-value" style="font-size:12px">${truck.material}</div></div>
+      <div><div class="pf-label">Origin</div><div class="pf-value">${truck.origin}</div></div>
+    </div>
+    <div class="popup-track">
+      <span>🔗</span>
+      <span class="pt-link">${truck.track}</span>
+      <span class="pt-auto">AUTO-INTEGRATED</span>
+    </div>
+    <div class="popup-eta">
+      <div class="pe-label">Estimated Time of Arrival</div>
+      <div class="pe-val">${truck.etaL.split(" (")[0]}</div>
+      <div class="pe-sub">From ${truck.origin} · Progress: ${truck.prog}% complete</div>
+    </div>
+    ${costWarn}
+  </div>`;
+}
+
+/* ═══ RENDER SIDEBAR ═══ */
+function renderSidebar() {
+  const pl = PLANTS[currentPlant];
+  renderMetrics(pl);
+  renderOTD(pl);
+  renderRoleCharts(pl);
+  renderTrucks(pl);
+  renderCompleted(pl);
+  updateOverlayStats(pl);
+}
+
+function renderMetrics(pl) {
+  const m = pl.metrics;
+  const keys = ["demurrage","downtime","coldChain","sla"];
+  const labels = keys.map(k => m[k]);
+  document.getElementById("metrics-grid").innerHTML = labels.map(mc => `
+    <div class="metric-card">
+      <div class="mc-mLabel">${mc.label}</div>
+      <div class="mc-mVal ${mc.cls}">${mc.value}</div>
+      <div class="mc-mChange">${mc.change}</div>
+    </div>`).join("");
+}
+
+function renderOTD(pl) {
+  const pct = pl.otd;
+  document.getElementById("otd-pct").textContent = pct+"%";
+  const bar = document.getElementById("otd-bar");
+  bar.style.width = pct+"%";
+  bar.style.background = pct >= 85 ? "linear-gradient(90deg,#1a56db,#059669)"
+    : pct >= 70 ? "linear-gradient(90deg,#1a56db,#d97706)"
+    : "linear-gradient(90deg,#dc2626,#d97706)";
+  document.getElementById("otd-l").textContent = `${pct}% this month`;
+}
+
+function renderTrucks(pl) {
+  const list = document.getElementById("truck-list");
+  list.innerHTML = pl.trucks.map(t => `
+    <div class="truck-card tc-${t.status}" id="card-${t.id}" onclick="focusTruck('${t.id}')">
+      <div class="tc-head">
+        <div>
+          <div class="tc-id">${t.id}${t.cold?" ❄️":""}</div>
+          <div class="tc-po">${t.po}</div>
+        </div>
+        <span class="status-pill pill-${t.status}">${{green:"On Time",amber:"Delayed",red:"Critical"}[t.status]}</span>
+      </div>
+      <div class="tc-meta">
+        <span>📦 ${t.material.split("–")[0].trim()}</span>
+        <span>📍 ${t.origin}</span>
+        <span>🚛 ${t.carrier.split(" ")[0]}</span>
+        <span>👤 ${t.driver.split(" ")[0]}</span>
+      </div>
+      <div class="tc-prog-bg"><div class="tc-prog-fill prog-${t.status}" style="width:${t.prog}%"></div></div>
+      <div class="tc-prog-labels"><span>ETA: ${t.etaL}</span><span>${t.prog}% complete</span></div>
+    </div>`).join("");
+}
+
+function renderCompleted(pl) {
+  document.getElementById("comp-list").innerHTML = pl.completed.map(c => `
+    <div class="comp-card">
+      <div class="comp-head">
+        <span class="comp-id">✅ ${c.id} · ${c.po}</span>
+        <span style="font-size:11px;font-weight:700;color:${c.ok?"var(--green)":"var(--amber)"}">
+          ${c.ok?"✓":"⚠"} ${c.note}
+        </span>
+      </div>
+      <div class="comp-meta">
+        📦 ${c.material} · From ${c.origin} via ${c.carrier}<br>
+        Planned: ${c.planned} → Actual: ${c.actual}<br>
+        <span style="color:${c.ok?"var(--green)":"var(--amber)"};font-weight:600">${c.cost}</span>
+      </div>
+    </div>`).join("");
+}
+
+function updateOverlayStats(pl) {
+  const act = pl.trucks.filter(t => t.status !== "done").length;
+  const del = pl.trucks.filter(t => t.status === "amber" || t.status === "red").length;
+  document.getElementById("ov-active").textContent = act;
+  document.getElementById("ov-plant").textContent  = pl.short;
+  document.getElementById("ov-delayed").textContent = del;
+  const next = pl.trucks.slice().sort((a,b) => a.etaH - b.etaH)[0];
+  if (next) {
+    document.getElementById("ov-eta").textContent       = next.etaL.split(" (")[0];
+    document.getElementById("ov-eta-truck").textContent = next.id;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   ROLE CHARTS
+═══════════════════════════════════════════════ */
+function switchRole(role) {
+  currentRole = role;
+  document.querySelectorAll(".role-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("role-"+role).classList.add("active");
+  renderRoleCharts(PLANTS[currentPlant]);
+}
+
+function destroyCharts() {
+  if (chartObj)  { chartObj.destroy();  chartObj  = null; }
+  if (chart2Obj) { chart2Obj.destroy(); chart2Obj = null; }
+}
+
+function renderRoleCharts(pl) {
+  destroyCharts();
+  const wrap2 = document.getElementById("chart2-wrap");
+  wrap2.style.display = "none";
+
+  const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Today"];
+  const titleEl = document.getElementById("role-chart-title");
+
+  if (currentRole === "supervisor") {
+    titleEl.textContent = "📈 OTD Trend (7 Days)";
+    chartObj = new Chart(document.getElementById("main-chart").getContext("2d"), {
+      type:"line",
+      data:{
+        labels:days,
+        datasets:[
+          { label:"Actual OTD%", data:pl.chartData, borderColor:"#1a56db", backgroundColor:"rgba(26,86,219,0.10)", borderWidth:2, fill:true, tension:0.4, pointBackgroundColor:"#1a56db", pointRadius:4, pointHoverRadius:6 },
+          { label:"Target 95%", data:days.map(()=>95), borderColor:"#059669", borderWidth:1.5, borderDash:[5,5], fill:false, tension:0, pointRadius:0 }
+        ]
+      },
+      options: baseChartOptions("OTD %", 50, 100, v => v+"%")
+    });
+
+    // 2nd chart: gate arrival timeline (today)
+    wrap2.style.display = "block";
+    titleEl.textContent = "📈 OTD Trend  |  📅 Today's Gate Arrivals";
+    const hrs  = ["06","08","10","12","14","16","18","20"];
+    const actual = [1, 2, 1, 2, pl.trucks.filter(t=>t.etaH<=4).length, pl.trucks.filter(t=>t.etaH>4&&t.etaH<=8).length, 0, 0];
+    chart2Obj = new Chart(document.getElementById("main-chart2").getContext("2d"), {
+      type:"bar",
+      data:{
+        labels:hrs.map(h=>h+":00"),
+        datasets:[{ label:"Arrivals", data:actual, backgroundColor:"rgba(26,86,219,0.7)", borderRadius:4 }]
+      },
+      options: baseChartOptions("Trucks", 0, Math.max(...actual)+2, v=>v)
+    });
+  }
+
+  else if (currentRole === "procurement") {
+    titleEl.textContent = "📦 Carrier OTD Performance";
+    const carriers = ["TCI Express","Safexpress","Gati Ltd.","Mahindra Log.","VRL Logistics","Blue Dart"];
+    const otds = [88, 72, 65, 90, 82, 75];
+    chartObj = new Chart(document.getElementById("main-chart").getContext("2d"), {
+      type:"bar",
+      data:{
+        labels: carriers,
+        datasets:[{ label:"OTD %", data:otds, backgroundColor: otds.map(v => v>=85?"rgba(5,150,105,0.7)":v>=70?"rgba(217,119,6,0.7)":"rgba(220,38,38,0.7)"), borderRadius:4 }]
+      },
+      options:{ ...baseChartOptions("OTD%",50,100,v=>v+"%"), indexAxis:"y" }
+    });
+
+    wrap2.style.display = "block";
+    titleEl.textContent = "📦 Carrier OTD  |  📋 Material Delay Breakdown";
+    const matTypes = ["API","Excipient","Packaging","Solvent"];
+    const delays = [
+      pl.trucks.filter(t=>t.material.includes("API")&&t.delay>0).length,
+      pl.trucks.filter(t=>t.material.includes("Excipient")&&t.delay>0).length,
+      pl.trucks.filter(t=>t.material.includes("Packaging")&&t.delay>0).length,
+      pl.trucks.filter(t=>t.material.includes("Solvent")&&t.delay>0).length
+    ];
+    chart2Obj = new Chart(document.getElementById("main-chart2").getContext("2d"), {
+      type:"doughnut",
+      data:{
+        labels:matTypes,
+        datasets:[{ data:delays.map(d=>Math.max(d,1)), backgroundColor:["#1a56db","#d97706","#059669","#7c3aed"], borderWidth:0, hoverOffset:6 }]
+      },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:"right", labels:{ font:{size:10}, color:"#475569", boxWidth:12 }}, tooltip:{ backgroundColor:"#fff", borderColor:"#dde5ef", borderWidth:1, titleColor:"#111827", bodyColor:"#475569" }}}
+    });
+  }
+
+  else if (currentRole === "logistics") {
+    titleEl.textContent = "🚛 Delay Cause Analysis";
+    chartObj = new Chart(document.getElementById("main-chart").getContext("2d"), {
+      type:"doughnut",
+      data:{
+        labels:["Traffic Congestion","Mechanical Issue","Weather / Roads","Documentation","Driver Rest"],
+        datasets:[{ data:[42,18,15,14,11], backgroundColor:["#dc2626","#d97706","#1a56db","#7c3aed","#059669"], borderWidth:0, hoverOffset:6 }]
+      },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:"bottom", labels:{ font:{size:9}, color:"#475569", boxWidth:10, padding:8 }}, tooltip:{ backgroundColor:"#fff", borderColor:"#dde5ef", borderWidth:1, titleColor:"#111827", bodyColor:"#475569" }}}
+    });
+
+    wrap2.style.display = "block";
+    titleEl.textContent = "🚛 Delay Causes  |  💸 Cost per Day (₹L)";
+    const costDays = [1.2,1.5,0.9,1.8,1.4,1.6,1.2];
+    chart2Obj = new Chart(document.getElementById("main-chart2").getContext("2d"), {
+      type:"line",
+      data:{
+        labels:days,
+        datasets:[{ label:"Cost at Risk (₹L)", data:costDays, borderColor:"#dc2626", backgroundColor:"rgba(220,38,38,0.08)", borderWidth:2, fill:true, tension:0.4, pointBackgroundColor:"#dc2626", pointRadius:3 }]
+      },
+      options: baseChartOptions("₹ Lakhs", 0, 3, v=>"₹"+v+"L")
+    });
+  }
+
+  else { // management
+    titleEl.textContent = "👔 Plant-wise OTD Comparison";
+    const pnames = ["Kurkumbh","Sanand","Bangalore","J&K"];
+    const potd   = [PLANTS[1].otd, PLANTS[2].otd, PLANTS[3].otd, PLANTS[4].otd];
+    chartObj = new Chart(document.getElementById("main-chart").getContext("2d"), {
+      type:"bar",
+      data:{
+        labels:pnames,
+        datasets:[
+          { label:"OTD %", data:potd, backgroundColor:potd.map(v=>v>=80?"rgba(5,150,105,0.75)":v>=70?"rgba(217,119,6,0.75)":"rgba(220,38,38,0.75)"), borderRadius:5 },
+          { label:"Target", data:[95,95,95,95], type:"line", borderColor:"#1a56db", borderWidth:1.5, borderDash:[5,5], pointRadius:0, fill:false }
+        ]
+      },
+      options: baseChartOptions("OTD %", 50, 100, v=>v+"%")
+    });
+
+    wrap2.style.display = "block";
+    titleEl.textContent = "👔 Plant OTD  |  💰 Monthly Cost Trend (₹L)";
+    const months = ["Jan","Feb","Mar","Apr","May","Jun"];
+    chart2Obj = new Chart(document.getElementById("main-chart2").getContext("2d"), {
+      type:"line",
+      data:{
+        labels:months,
+        datasets:[
+          { label:"Kurkumbh",  data:[1.8,2.1,1.6,2.4,2.0,1.9], borderColor:"#1a56db", borderWidth:2, tension:0.4, pointRadius:3, fill:false },
+          { label:"Sanand",    data:[2.8,3.2,2.9,3.8,3.4,3.5], borderColor:"#dc2626", borderWidth:2, tension:0.4, pointRadius:3, fill:false },
+          { label:"Bangalore", data:[1.2,1.4,1.1,1.6,1.3,1.4], borderColor:"#059669", borderWidth:2, tension:0.4, pointRadius:3, fill:false },
+          { label:"J&K",       data:[0.8,1.0,0.9,1.2,1.0,1.1], borderColor:"#7c3aed", borderWidth:2, tension:0.4, pointRadius:3, fill:false }
+        ]
+      },
+      options: baseChartOptions("₹ Lakhs", 0, 5, v=>"₹"+v+"L")
+    });
+  }
+}
+
+function baseChartOptions(yLabel, yMin, yMax, tickCb) {
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{ display:false },
+      tooltip:{ backgroundColor:"#fff", borderColor:"#dde5ef", borderWidth:1, titleColor:"#111827", bodyColor:"#475569", padding:10 }
+    },
+    scales:{
+      x:{ grid:{ color:"rgba(0,0,0,0.04)" }, ticks:{ color:"#94a3b8", font:{size:9} } },
+      y:{ min:yMin, max:yMax, grid:{ color:"rgba(0,0,0,0.04)" }, ticks:{ color:"#94a3b8", font:{size:9}, callback:tickCb } }
+    }
+  };
+}
+
+/* ═══ FOCUS TRUCK ═══ */
+function focusTruck(id) {
+  if (markers[id]) {
+    map.flyTo(markers[id].getLatLng(), 10, { duration:0.8 });
+    setTimeout(() => markers[id].openPopup(), 900);
+  }
+}
+function highlightCard(id) {
+  document.querySelectorAll(".truck-card").forEach(c => c.style.boxShadow="");
+  const card = document.getElementById("card-"+id);
+  if (card) {
+    card.style.boxShadow = "0 0 0 2px #1a56db, 0 4px 16px rgba(26,86,219,0.2)";
+    card.scrollIntoView({ behavior:"smooth", block:"nearest" });
+    setTimeout(() => { if(card) card.style.boxShadow=""; }, 3000);
+  }
+}
+
+/* ═══ SIMULATION ═══ */
+function startSim() {
+  if (simInterval) clearInterval(simInterval);
+  simInterval = setInterval(() => {
+    const pl = PLANTS[currentPlant];
+    pl.trucks.forEach(truck => {
+      if (!truckPositions[truck.id]) truckPositions[truck.id] = { wpI: truck.wpI, frac: 0 };
+      const t = truckPositions[truck.id];
+      const speed = truck.status === "red" ? 0.007 : truck.status === "amber" ? 0.014 : 0.022;
+      t.frac += speed;
+      if (t.frac >= 1) { t.frac = 0; if (t.wpI < truck.wps.length - 2) t.wpI++; }
+      if (markers[truck.id]) markers[truck.id].setLatLng(getTruckLatLng(truck));
+    });
+    if (Math.random() < 0.03) {
+      const d = pl.trucks.find(t => t.status === "red");
+      if (d) toast(`🔴 ${d.id}: Critical delay — ${d.costRisk} at risk`, "warn");
+    }
+  }, 2000);
+}
+
+/* ═══ FOOTER UPDATE ═══ */
+function updateFooter() {
+  const pl = PLANTS[currentPlant];
+  let total = 0;
+  pl.trucks.forEach(t => {
+    const raw = (t.costRisk||"₹0").replace("₹","").replace(/,/g,"");
+    const n = raw.includes("L") ? parseFloat(raw)*100000 : parseFloat(raw);
+    if (!isNaN(n)) total += n;
+  });
+  const fmt = total >= 100000 ? "₹"+(total/100000).toFixed(2)+"L" : "₹"+total.toLocaleString("en-IN");
+  document.getElementById("fb-risk").textContent = fmt;
+  document.getElementById("fb-plant-name").textContent = pl.short;
+  document.getElementById("fb-count").textContent = pl.trucks.length;
+  document.getElementById("fb-sync").textContent = new Date().toLocaleTimeString("en-IN",{hour12:false});
+}
+setInterval(updateFooter, 6000);
+setTimeout(updateFooter, 1200);
+
+/* ═══════════════════════════════════════════════
+   ERP INBOX PANEL
+═══════════════════════════════════════════════ */
+function buildErpPanel() {
+  const pl = PLANTS[currentPlant];
+  const emails = pl.erpEmails || [];
+  let unread = emails.filter(e=>e.unread).length;
+  // Count across all plants for badge
+  let totalUnread = 0;
+  Object.values(PLANTS).forEach(p => { totalUnread += (p.erpEmails||[]).filter(e=>e.unread).length; });
+  document.getElementById("inbox-badge").textContent = totalUnread;
+
+  const list = document.getElementById("erp-list");
+  if (!emails.length) {
+    list.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-m);font-size:13px">📭 No freight emails for ${pl.short}</div>`;
+    return;
+  }
+  list.innerHTML = emails.map(em => `
+    <div class="email-card ${em.unread?"unread":""}" id="email-${em.id}">
+      <div class="email-from">
+        <span class="email-sender">${em.from}</span>
+        <span class="email-time">${em.time}</span>
+      </div>
+      <div class="email-subject">${em.subject}</div>
+      <div class="email-body">${em.body.replace(/(https?:\/\/[^\s]+)/g,'<span class="email-link">$1</span>')}</div>
+      <div class="email-parsed" id="parsed-${em.id}">
+        ✅ Tracking link extracted &amp; auto-integrated into live map feed for ${em.truckId}
+      </div>
+      <div class="email-actions">
+        <button class="btn-integrate ${em.integrated?"done":""}" id="ibtn-${em.id}"
+          onclick="integrateEmail('${em.id}','${em.truckId}','${currentPlant}')"
+          ${em.integrated?"disabled":""}>
+          ${em.integrated ? "✅ Integrated" : "⚡ Parse &amp; Integrate to Live Feed"}
+        </button>
+        ${em.integrated?"":"<button class='btn' style='font-size:11px' onclick=''>📌 Flag</button>"}
+      </div>
+    </div>`).join("");
+}
+
+function toggleErpPanel() {
+  document.getElementById("erp-panel").classList.toggle("open");
+}
+
+function integrateEmail(eid, truckId, plantId) {
+  const pl = PLANTS[plantId];
+  const email = pl.erpEmails.find(e=>e.id===eid);
+  if (!email || email.integrated) return;
+
+  const btn = document.getElementById("ibtn-"+eid);
+  btn.textContent = "⏳ Parsing tracking link...";
+  btn.disabled = true;
+
+  setTimeout(() => {
+    email.integrated = true;
+    email.unread = false;
+    document.getElementById("parsed-"+eid).classList.add("show");
+    btn.textContent = "✅ Integrated";
+    btn.classList.add("done");
+
+    // Log to PO log
+    PO_LOG.unshift({ time:new Date().toLocaleTimeString("en-IN",{hour12:true}), po:email.po, truck:truckId, action:"Tracking link parsed from ERP email & integrated to live map", s:"success", plant:pl.short });
+
+    // Update badge
+    let totalUnread = 0;
+    Object.values(PLANTS).forEach(p => { totalUnread += (p.erpEmails||[]).filter(e=>e.unread).length; });
+    document.getElementById("inbox-badge").textContent = totalUnread;
+
+    toast(`✅ ${truckId} tracking link integrated from ERP email!`, "success");
+  }, 1400);
+}
+
+/* ═══ PO LOG ═══ */
+function buildPoLog() {
+  const list = document.getElementById("po-log-list");
+  list.innerHTML = PO_LOG.map(e => `
+    <div class="log-entry">
+      <div class="log-entry-hd">
+        <span class="log-time">${e.time} · ${e.plant||""}</span>
+        <span class="log-badge lb-${e.s}">${{success:"✅ SUCCESS",warn:"⚠ WARNING",error:"🔴 ALERT"}[e.s]}</span>
+      </div>
+      <div class="log-po">${e.po} · ${e.truck}</div>
+      <div class="log-action">${e.action}</div>
+    </div>`).join("");
+}
+function openPoLog() {
+  buildPoLog();
+  document.getElementById("po-log-panel").classList.add("open");
+}
+
+/* ═══════════════════════════════════════════════
+   ADD TRUCK MODAL
+═══════════════════════════════════════════════ */
+const ORIGIN_COORDS = {
+  "Mumbai":[19.076,72.877],"Delhi":[28.704,77.103],"Chennai":[13.083,80.271],
+  "Hyderabad":[17.385,78.487],"Bangalore":[12.971,77.594],"Pune":[18.520,73.856],
+  "Ahmedabad":[23.022,72.571],"Kolkata":[22.572,88.364],"Surat":[21.170,72.831],
+  "Vadodara":[22.307,73.181],"Chandigarh":[30.733,76.779],"Ludhiana":[30.901,75.857],
+  "Amritsar":[31.634,74.873],"Jaipur":[26.912,75.787],"Nagpur":[21.146,79.088]
+};
+
+function openAddModal() { document.getElementById("add-overlay").classList.add("open"); }
+function closeAdd()     { document.getElementById("add-overlay").classList.remove("open"); }
+
+function submitAdd() {
+  const po       = document.getElementById("a-po").value.trim()       || "PO-2024-"+Math.floor(Math.random()*9000+1000);
+  const carrier  = document.getElementById("a-carrier").value.trim()  || "Generic Carrier";
+  const material = document.getElementById("a-material").value        || "General Pharma Material";
+  const origin   = document.getElementById("a-origin").value.trim()   || "Mumbai";
+  const driver   = document.getElementById("a-driver").value.trim()   || "Driver N/A";
+  const track    = document.getElementById("a-track").value.trim()    || "https://track.example.com/new";
+  const etaH     = parseFloat(document.getElementById("a-eta").value) || 8;
+  const qty      = document.getElementById("a-qty").value.trim()      || "N/A";
+
+  const oKey = Object.keys(ORIGIN_COORDS).find(k => origin.toLowerCase().includes(k.toLowerCase()));
+  const oC   = ORIGIN_COORDS[oKey] || [19.076,72.877];
+  const pC   = PLANTS[currentPlant].coords;
+  const mid  = [(oC[0]+pC[0])/2, (oC[1]+pC[1])/2];
+
+  const newId = "TRK-N"+String(Date.now()).slice(-4);
+  const truck = {
+    id:newId, po, status:"green", material, carrier, driver, origin,
+    originC:oC, etaH, etaL:`${etaH}h 00m`, qty, prog:5, delay:0,
+    cold:material.toLowerCase().includes("temperature")||material.toLowerCase().includes("sterile"),
+    track, wps:[oC,mid,pC], wpI:0, costRisk:"₹0"
+  };
+
+  PLANTS[currentPlant].trucks.push(truck);
+  closeAdd();
+  toast("⏳ Parsing tracking link from freight details...", "info");
+  setTimeout(() => {
+    addTruckMarker(truck);
+    renderTrucks(PLANTS[currentPlant]);
+    updateOverlayStats(PLANTS[currentPlant]);
+    updateFooter();
+    PO_LOG.unshift({ time:new Date().toLocaleTimeString("en-IN",{hour12:true}), po, truck:newId, action:"New truck manually integrated via Add Truck form", s:"success", plant:PLANTS[currentPlant].short });
+    toast(`✅ ${newId} integrated! ${po} now live on map.`, "success");
+  }, 1300);
+}
+
+/* ═══════════════════════════════════════════════
+   EXPORT FUNCTIONS
+═══════════════════════════════════════════════ */
+function openExportModal()  { document.getElementById("export-table-wrap").style.display="none"; document.getElementById("export-overlay").classList.add("open"); }
+function closeExport()      { document.getElementById("export-overlay").classList.remove("open"); }
+
+function exportCSV() {
+  const pl = PLANTS[currentPlant];
+  const headers = ["Truck ID","PO Number","Status","Material","Carrier","Driver","Origin","ETA","Progress%","Delay(min)","Cost at Risk","Cold Chain","Tracking Link"];
+  const rows = pl.trucks.map(t => [
+    t.id, t.po, t.status, `"${t.material}"`, t.carrier, t.driver, t.origin,
+    t.etaL, t.prog, t.delay, t.costRisk, t.cold?"Yes":"No", t.track
+  ]);
+  const csv = [headers, ...rows].map(r => r.join(",")).join("\n");
+  const blob = new Blob([csv], { type:"text/csv" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href = url; a.download = `PharmaTrak_${pl.tag}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  toast("📊 CSV downloaded!", "success");
+}
+
+function exportPDF() {
+  const pl = PLANTS[currentPlant];
+  document.getElementById("print-meta").textContent =
+    `Generated: ${new Date().toLocaleString("en-IN")} | Plant: ${pl.name} | OTD: ${pl.otd}%`;
+  const rows = pl.trucks.map(t => `
+    <tr>
+      <td>${t.id}</td><td>${t.po}</td>
+      <td style="color:${t.status==="green"?"#059669":t.status==="amber"?"#d97706":"#dc2626"};font-weight:700">${t.status.toUpperCase()}</td>
+      <td>${t.material}</td><td>${t.carrier}</td><td>${t.origin}</td>
+      <td>${t.etaL}</td><td>${t.prog}%</td><td>${t.costRisk}</td>
+    </tr>`).join("");
+  document.getElementById("print-table-wrap").innerHTML = `
+    <table>
+      <thead><tr><th>Truck ID</th><th>PO Number</th><th>Status</th><th>Material</th><th>Carrier</th><th>Origin</th><th>ETA</th><th>Progress</th><th>Cost at Risk</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  window.print();
+  toast("📄 PDF print dialog opened.", "info");
+}
+
+function showDataTable() {
+  const pl = PLANTS[currentPlant];
+  const wrap = document.getElementById("export-table-wrap");
+  wrap.style.display = "block";
+  document.getElementById("export-table").innerHTML = `
+    <thead><tr>
+      <th onclick="sortTable(0)" style="cursor:pointer">Truck ID ↕</th>
+      <th>PO</th><th onclick="sortTable(2)" style="cursor:pointer">Status ↕</th>
+      <th>Material</th><th>Carrier</th><th>Origin</th>
+      <th onclick="sortTable(6)" style="cursor:pointer">ETA ↕</th>
+      <th onclick="sortTable(7)" style="cursor:pointer">Prog% ↕</th>
+      <th>Cost Risk</th><th>Cold</th>
+    </tr></thead>
+    <tbody>
+    ${pl.trucks.map(t=>`<tr>
+      <td style="font-weight:700">${t.id}</td>
+      <td>${t.po}</td>
+      <td style="color:${t.status==="green"?"#059669":t.status==="amber"?"#d97706":"#dc2626"};font-weight:700">${t.status.toUpperCase()}</td>
+      <td style="font-size:10px">${t.material}</td>
+      <td>${t.carrier}</td><td>${t.origin}</td>
+      <td>${t.etaL}</td>
+      <td><b>${t.prog}%</b></td>
+      <td style="color:${t.delay>0?"#dc2626":"#059669"};font-weight:600">${t.costRisk}</td>
+      <td>${t.cold?"❄️ Yes":"—"}</td>
+    </tr>`).join("")}
+    </tbody>`;
+}
+
+let sortDir = {};
+function sortTable(colIdx) {
+  const tbl = document.getElementById("export-table");
+  const tbody = tbl.querySelector("tbody");
+  const rows = Array.from(tbody.querySelectorAll("tr"));
+  sortDir[colIdx] = !sortDir[colIdx];
+  rows.sort((a,b) => {
+    const va = a.cells[colIdx].textContent.trim();
+    const vb = b.cells[colIdx].textContent.trim();
+    const na = parseFloat(va), nb = parseFloat(vb);
+    if (!isNaN(na) && !isNaN(nb)) return sortDir[colIdx] ? na-nb : nb-na;
+    return sortDir[colIdx] ? va.localeCompare(vb) : vb.localeCompare(va);
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+
+/* ═══ TOAST ═══ */
+function toast(msg, type="info") {
+  const c = document.getElementById("toast-wrap");
+  const el = document.createElement("div");
+  el.className = `toast toast-${type}`;
+  el.innerHTML = msg;
+  c.appendChild(el);
+  setTimeout(() => { el.style.transition="opacity 0.4s"; el.style.opacity="0"; setTimeout(()=>el.remove(),400); }, 4500);
+}
+
+/* ═══ KEYBOARD SHORTCUTS ═══ */
+document.addEventListener("keydown", e => {
+  if (e.key==="1") switchPlant(1);
+  if (e.key==="2") switchPlant(2);
+  if (e.key==="3") switchPlant(3);
+  if (e.key==="4") switchPlant(4);
+  if (e.key==="Escape") {
+    closeAdd(); closeExport();
+    document.getElementById("erp-panel").classList.remove("open");
+    document.getElementById("po-log-panel").classList.remove("open");
+  }
+});
+
+/* ═══ CLOSE OVERLAYS ON BACKDROP ═══ */
+["add-overlay","export-overlay"].forEach(id => {
+  document.getElementById(id).addEventListener("click", function(e) { if(e.target===this) this.classList.remove("open"); });
+});
+
+/* ═══ MARKER PULSE KEYFRAME (injected) ═══ */
+const style = document.createElement("style");
+style.textContent = `@keyframes mp { 0%{transform:scale(0.9);opacity:0.6} 100%{transform:scale(1.8);opacity:0} }`;
+document.head.appendChild(style);
+
+/* ═══ SCHEDULED TOASTS ═══ */
+setTimeout(() => toast("📧 New SAP ERP email: PO-2024-5088 freight delay alert from Safexpress", "warn"), 6000);
+setTimeout(() => toast("❄️ Cold chain: TRK-S003 temp 9.2°C exceeds limit — contact Gati Cold Chain", "warn"), 12000);
+setTimeout(() => toast("🚛 TRK-K004 approaching Kurkumbh gate — ETA 1h 12m", "info"), 18000);
+</script>
+</body>
+</html>
